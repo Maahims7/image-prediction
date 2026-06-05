@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Image Prediction API — SkyHi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:       #080c14;
+    --panel:    #0d1422;
+    --border:   #1e2d45;
+    --accent:   #00d4ff;
+    --accent2:  #7c3aed;
+    --green:    #00ff9d;
+    --text:     #c8d8f0;
+    --muted:    #4a6080;
+    --danger:   #ff4d6d;
+    --glow:     0 0 24px rgba(0,212,255,.25);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 16px 60px;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 50% 0%, rgba(0,212,255,.07) 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(30,45,69,.25) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(30,45,69,.25) 40px);
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%; max-width: 860px;
+    padding: 36px 0 28px;
+    display: flex; align-items: center; gap: 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+  .logo {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700; font-size: 13px;
+    color: #fff; letter-spacing: -1px;
+    box-shadow: var(--glow);
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 20px; font-weight: 600; color: #fff; }
+  header p  { font-size: 12px; color: var(--muted); font-family: 'Space Mono', monospace; margin-top: 2px; }
+  .badge {
+    margin-left: auto;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    background: rgba(0,212,255,.1);
+    border: 1px solid rgba(0,212,255,.3);
+    color: var(--accent);
+    padding: 4px 10px; border-radius: 20px;
+  }
+
+  /* ── Main layout ── */
+  main { width: 100%; max-width: 860px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* ── Panels ── */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: .4;
+  }
+  .panel-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .1em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  /* ── Drop zone ── */
+  #drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+  }
+  #drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,212,255,.04);
+    box-shadow: var(--glow);
+  }
+  #drop-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+  .drop-icon {
+    width: 52px; height: 52px;
+    margin: 0 auto 14px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  #drop-zone h3 { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  #drop-zone p  { font-size: 12px; color: var(--muted); }
+
+  /* ── Preview ── */
+  #preview-wrap { display: none; margin-top: 20px; text-align: center; }
+  #preview-img  {
+    max-height: 220px; border-radius: 10px;
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  }
+  #file-name { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 10px; }
+
+  /* ── Controls ── */
+  .controls { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-top: 20px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .field select {
+    background: #111b2e; border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px;
+    padding: 9px 14px; font-size: 13px; font-family: 'Sora', sans-serif;
+    outline: none; cursor: pointer;
+    transition: border-color .2s;
+  }
+  .field select:focus { border-color: var(--accent); }
+
+  .btn-predict {
+    flex: 1; min-width: 160px;
+    background: linear-gradient(135deg, var(--accent), #0090cc);
+    color: #000; font-weight: 700; font-size: 14px;
+    border: none; border-radius: 10px;
+    padding: 12px 28px; cursor: pointer;
+    transition: opacity .2s, transform .1s;
+    letter-spacing: .02em;
+  }
+  .btn-predict:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
+  .btn-predict:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── Loader ── */
+  #loader { display: none; margin-top: 20px; }
+  .pulse-bar {
+    height: 3px; background: var(--border); border-radius: 3px; overflow: hidden;
+  }
+  .pulse-fill {
+    height: 100%; width: 40%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(350%); }
+  }
+  .loader-text {
+    font-family: 'Space Mono', monospace; font-size: 11px;
+    color: var(--muted); text-align: center; margin-top: 10px;
+  }
+
+  /* ── Results ── */
+  #results { display: none; }
+
+  .result-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+  }
+  .result-header h3 { font-size: 15px; font-weight: 600; color: #fff; }
+  .meta-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    font-family: 'Space Mono', monospace; font-size: 10px;
+    padding: 3px 10px; border-radius: 20px;
+    background: rgba(255,255,255,.05); border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .chip.green { background: rgba(0,255,157,.08); border-color: rgba(0,255,157,.3); color: var(--green); }
+
+  .prediction-list { display: flex; flex-direction: column; gap: 10px; }
+  .pred-item {
+    background: rgba(0,0,0,.3);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+    transition: border-color .15s;
+    animation: slideIn .3s ease both;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .pred-item:hover { border-color: rgba(0,212,255,.3); }
+  .pred-item:first-child { border-color: rgba(0,212,255,.5); background: rgba(0,212,255,.04); }
+
+  .rank {
+    font-family: 'Space Mono', monospace; font-size: 11px;
+    color: var(--muted); width: 22px; flex-shrink: 0; text-align: center;
+  }
+  .pred-item:first-child .rank { color: var(--accent); }
+
+  .pred-label { flex: 1; font-size: 14px; color: #fff; font-weight: 500; text-transform: capitalize; }
+
+  .bar-wrap { flex: 2; }
+  .bar-bg {
+    height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.8s cubic-bezier(.4,0,.2,1);
+    width: 0;
+  }
+  .pred-item:first-child .bar-fill { background: linear-gradient(90deg, var(--accent), var(--green)); }
+
+  .pct {
+    font-family: 'Space Mono', monospace; font-size: 12px;
+    color: var(--accent); width: 54px; text-align: right; flex-shrink: 0;
+  }
+  .pred-item:nth-child(n+2) .pct { color: var(--muted); }
+
+  /* ── Error ── */
+  #error-box {
+    display: none; margin-top: 16px;
+    background: rgba(255,77,109,.08); border: 1px solid rgba(255,77,109,.3);
+    border-radius: 10px; padding: 14px 18px;
+    font-family: 'Space Mono', monospace; font-size: 12px;
+    color: var(--danger);
+  }
+
+  /* ── Docs link ── */
+  .docs-row {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px;
+  }
+  .docs-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'Space Mono', monospace; font-size: 11px;
+    color: var(--accent); text-decoration: none;
+    border: 1px solid rgba(0,212,255,.25); border-radius: 8px;
+    padding: 7px 14px; transition: background .2s;
+  }
+  .docs-link:hover { background: rgba(0,212,255,.07); }
+
+  /* ── Footer ── */
+  footer {
+    margin-top: 48px;
+    font-family: 'Space Mono', monospace; font-size: 11px;
+    color: var(--muted); text-align: center;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SK</div>
+  <div>
+    <h1>Image Prediction API</h1>
+    <p>MobileNetV2 · ImageNet-1000 · FastAPI</p>
+  </div>
+  <span class="badge">v1.0.0</span>
+</header>
+
+<main>
+
+  <!-- Upload panel -->
+  <div class="panel">
+    <div class="panel-title">// Upload Image</div>
+
+    <div id="drop-zone">
+      <input type="file" id="file-input" accept="image/jpeg,image/png,image/bmp,image/webp" />
+      <div class="drop-icon">🖼</div>
+      <h3>Drop image here or click to browse</h3>
+      <p>Supports JPEG · PNG · BMP · WEBP · Max 10 MB</p>
+    </div>
+
+    <div id="preview-wrap">
+      <img id="preview-img" src="" alt="Preview" />
+      <div id="file-name"></div>
+    </div>
+
+    <div class="controls">
+      <div class="field">
+        <label>Top-K predictions</label>
+        <select id="top-k">
+          <option value="3">Top 3</option>
+          <option value="5" selected>Top 5</option>
+          <option value="10">Top 10</option>
+        </select>
+      </div>
+      <button class="btn-predict" id="predict-btn" disabled>Run Prediction →</button>
+    </div>
+
+    <div id="loader">
+      <div class="pulse-bar"><div class="pulse-fill"></div></div>
+      <div class="loader-text">Running inference …</div>
+    </div>
+    <div id="error-box"></div>
+  </div>
+
+  <!-- Results panel -->
+  <div class="panel" id="results">
+    <div class="result-header">
+      <h3>Predictions</h3>
+      <div class="meta-chips">
+        <span class="chip" id="chip-file">—</span>
+        <span class="chip" id="chip-model">—</span>
+        <span class="chip green" id="chip-time">—</span>
+      </div>
+    </div>
+    <div class="prediction-list" id="pred-list"></div>
+  </div>
+
+  <!-- Docs panel -->
+  <div class="panel">
+    <div class="panel-title">// API Reference</div>
+    <div class="docs-row">
+      <a class="docs-link" href="/docs" target="_blank">📄 Swagger UI</a>
+      <a class="docs-link" href="/redoc" target="_blank">📘 ReDoc</a>
+      <a class="docs-link" href="/health" target="_blank">💚 Health Check</a>
+      <a class="docs-link" href="https://github.com/Maahims7" target="_blank">🐙 GitHub</a>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Built by <a href="https://linkedin.com/in/mahendra777" target="_blank">Mahendra Varma</a>
+  &nbsp;·&nbsp; SkyHi AI/ML Internship Project &nbsp;·&nbsp;
+  <a href="https://github.com/Maahims7" target="_blank">Maahims7</a>
+</footer>
+
+<script>
+const fileInput  = document.getElementById('file-input');
+const dropZone   = document.getElementById('drop-zone');
+const previewImg = document.getElementById('preview-img');
+const previewWrap= document.getElementById('preview-wrap');
+const fileName   = document.getElementById('file-name');
+const predictBtn = document.getElementById('predict-btn');
+const topKSel    = document.getElementById('top-k');
+const loader     = document.getElementById('loader');
+const errorBox   = document.getElementById('error-box');
+const results    = document.getElementById('results');
+const predList   = document.getElementById('pred-list');
+
+let selectedFile = null;
+
+// Drag events
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+function handleFile(file) {
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    previewImg.src = e.target.result;
+    previewWrap.style.display = 'block';
+    fileName.textContent = `${file.name}  (${(file.size/1024).toFixed(1)} KB)`;
+    predictBtn.disabled = false;
+    results.style.display = 'none';
+    errorBox.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+predictBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+
+  loader.style.display = 'block';
+  predictBtn.disabled = true;
+  errorBox.style.display = 'none';
+  results.style.display = 'none';
+
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+
+  try {
+    const res = await fetch(`/api/v1/predict?top_k=${topKSel.value}`, { method: 'POST', body: fd });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.detail || `Server error ${res.status}`);
+    }
+
+    renderResults(data);
+  } catch (err) {
+    errorBox.textContent = '⚠ ' + err.message;
+    errorBox.style.display = 'block';
+  } finally {
+    loader.style.display = 'none';
+    predictBtn.disabled = false;
+  }
+});
+
+function renderResults(data) {
+  document.getElementById('chip-file').textContent  = data.filename;
+  document.getElementById('chip-model').textContent = data.model;
+  document.getElementById('chip-time').textContent  = `${data.inference_time_ms} ms`;
+
+  predList.innerHTML = '';
+  data.predictions.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'pred-item';
+    el.style.animationDelay = `${i * 60}ms`;
+    el.innerHTML = `
+      <span class="rank">#${p.rank}</span>
+      <span class="pred-label">${p.label}</span>
+      <div class="bar-wrap">
+        <div class="bar-bg"><div class="bar-fill" data-pct="${p.confidence * 100}"></div></div>
+      </div>
+      <span class="pct">${p.confidence_pct}</span>
+    `;
+    predList.appendChild(el);
+  });
+
+  results.style.display = 'block';
+
+  // Animate bars
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.bar-fill').forEach(bar => {
+      bar.style.width = Math.min(parseFloat(bar.dataset.pct), 100) + '%';
+    });
+  });
+}
+</script>
+</body>
+</html>

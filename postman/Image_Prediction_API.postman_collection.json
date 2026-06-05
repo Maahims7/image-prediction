@@ -1,0 +1,233 @@
+{
+  "info": {
+    "_postman_id": "skyhi-image-prediction-api",
+    "name": "Image Prediction API — SkyHi",
+    "description": "Complete Postman collection for the Image Prediction API built with FastAPI + MobileNetV2.\n\nAuthor: Mahendra Varma (SKYHI)\nGitHub: https://github.com/Maahims7\n\n**Setup:** Set the `base_url` variable to your server (default: http://127.0.0.1:8000)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Returns API status, model name, version, and UTC timestamp. Use this to verify the server is running before sending inference requests."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"ok\",\n  \"timestamp\": \"2024-09-15T10:30:00.000000\",\n  \"model\": \"MobileNetV2 (ImageNet-1000)\",\n  \"version\": \"1.0.0\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Prediction",
+      "item": [
+        {
+          "name": "Predict — Single Image (Top 5)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Select any JPEG, PNG, BMP, or WEBP image from your local machine"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/predict?top_k=5",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "predict"],
+              "query": [
+                { "key": "top_k", "value": "5", "description": "Number of top predictions (1–10)" }
+              ]
+            },
+            "description": "Upload a single image and receive the top-5 ImageNet class predictions with confidence scores.\n\n**Steps:**\n1. Click Body → form-data\n2. Select the `file` key → change type to **File**\n3. Click **Select Files** and pick an image\n4. Send"
+          },
+          "response": [
+            {
+              "name": "200 — Dog image example",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"filename\": \"dog.jpg\",\n  \"predictions\": [\n    { \"rank\": 1, \"class_id\": 207, \"label\": \"Golden Retriever\", \"confidence\": 0.8234, \"confidence_pct\": \"82.34%\" },\n    { \"rank\": 2, \"class_id\": 205, \"label\": \"Labrador Retriever\", \"confidence\": 0.1012, \"confidence_pct\": \"10.12%\" },\n    { \"rank\": 3, \"class_id\": 219, \"label\": \"Kuvasz\", \"confidence\": 0.0312, \"confidence_pct\": \"3.12%\" },\n    { \"rank\": 4, \"class_id\": 253, \"label\": \"Newfoundland\", \"confidence\": 0.0210, \"confidence_pct\": \"2.10%\" },\n    { \"rank\": 5, \"class_id\": 254, \"label\": \"Pyrenean Mountain Dog\", \"confidence\": 0.0100, \"confidence_pct\": \"1.00%\" }\n  ],\n  \"top_k\": 5,\n  \"inference_time_ms\": 12.45,\n  \"model\": \"MobileNetV2\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Predict — Top 3 only",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/predict?top_k=3",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "predict"],
+              "query": [{ "key": "top_k", "value": "3" }]
+            },
+            "description": "Same as the single predict endpoint but returning only the top 3 predictions."
+          },
+          "response": []
+        },
+        {
+          "name": "Predict — Top 10",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/predict?top_k=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "predict"],
+              "query": [{ "key": "top_k", "value": "10" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Predict — Invalid File Type (expect 415)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "", "description": "Upload a .txt or .pdf to trigger the 415 error" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/predict",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "predict"]
+            },
+            "description": "Tests the unsupported media type guard. Upload any non-image file (e.g., a .txt file). Expected: HTTP 415 with a descriptive error message."
+          },
+          "response": [
+            {
+              "name": "415 Unsupported Media Type",
+              "status": "Unsupported Media Type",
+              "code": 415,
+              "body": "{\n  \"detail\": \"Unsupported file type 'text/plain'. Allowed: ['image/jpeg', 'image/png', 'image/bmp', 'image/webp']\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Batch Prediction",
+      "item": [
+        {
+          "name": "Batch Predict — 3 Images",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "files", "type": "file", "src": "", "description": "Image 1" },
+                { "key": "files", "type": "file", "src": "", "description": "Image 2" },
+                { "key": "files", "type": "file", "src": "", "description": "Image 3" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/predict/batch?top_k=3",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "predict", "batch"],
+              "query": [{ "key": "top_k", "value": "3" }]
+            },
+            "description": "Send up to 10 images in a single request. Each image is processed independently and results are returned as an array.\n\n**Steps:**\n1. Add multiple `files` rows in form-data (same key name for each)\n2. Set each type to File and select a different image"
+          },
+          "response": [
+            {
+              "name": "200 — Batch response",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"total_images\": 3,\n  \"results\": [\n    {\n      \"filename\": \"cat.jpg\",\n      \"predictions\": [\n        { \"rank\": 1, \"class_id\": 281, \"label\": \"Siamese cat\", \"confidence\": 0.7821, \"confidence_pct\": \"78.21%\" },\n        { \"rank\": 2, \"class_id\": 279, \"label\": \"tiger cat\", \"confidence\": 0.1231, \"confidence_pct\": \"12.31%\" },\n        { \"rank\": 3, \"class_id\": 278, \"label\": \"tabby cat\", \"confidence\": 0.0611, \"confidence_pct\": \"6.11%\" }\n      ],\n      \"top_k\": 3,\n      \"inference_time_ms\": 8.12,\n      \"model\": \"MobileNetV2\"\n    }\n  ],\n  \"total_inference_time_ms\": 24.81\n}"
+            }
+          ]
+        },
+        {
+          "name": "Batch Predict — Too Many Images (expect 400)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "files", "type": "file", "src": "" },
+                { "key": "files", "type": "file", "src": "" },
+                { "key": "files", "type": "file", "src": "" },
+                { "key": "files", "type": "file", "src": "" },
+                { "key": "files", "type": "file", "src": "" },
+                { "key": "files", "type": "file", "src": "" },
+                { "key": "files", "type": "file", "src": "" },
+                { "key": "files", "type": "file", "src": "" },
+                { "key": "files", "type": "file", "src": "" },
+                { "key": "files", "type": "file", "src": "" },
+                { "key": "files", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/predict/batch",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "predict", "batch"]
+            },
+            "description": "Tests the 10-image batch limit. Add 11 or more files. Expected: HTTP 400."
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "code": 400,
+              "body": "{ \"detail\": \"Maximum 10 images per batch.\" }"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Swagger Docs",
+      "item": [
+        {
+          "name": "OpenAPI JSON",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/openapi.json", "host": ["{{base_url}}"], "path": ["openapi.json"] }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
